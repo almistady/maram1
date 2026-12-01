@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>فرقعي البالونات</title>
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-title" content="مرام">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#7ec8ff">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@500;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: playful, warm, big and simple for a small child
+   IDEA: a sunny sky at a birthday party, balloons drifting up
+   PICTURE: the whole screen is the sky; balloons are the game
+   COLOUR and TYPE: sky blue to soft peach, candy balloons; Baloo Bhaijaan 2
+   LAYOUT: full-screen play area, small score pill top, big start card */
+:root{color-scheme:light;--ink:#1d3557;--sky1:#7ec8ff;--sky2:#ffe3c8}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+body{font-family:"Baloo Bhaijaan 2",system-ui,sans-serif;color:var(--ink);
+  background:linear-gradient(180deg,var(--sky1) 0%,#b5e0ff 55%,var(--sky2) 100%)}
+#sky{position:fixed;inset:0;overflow:hidden}
+.cloud{position:absolute;opacity:.9;animation:drift linear infinite}
+@keyframes drift{from{transform:translateX(-30vw)}to{transform:translateX(130vw)}}
+.hills{position:absolute;left:0;right:0;bottom:0;height:16vh;pointer-events:none}
+.balloon{position:absolute;width:96px;height:150px;cursor:pointer;will-change:transform}
+.balloon svg{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 6px 6px rgba(0,0,0,.12))}
+.bit{position:absolute;width:12px;height:12px;border-radius:50%;pointer-events:none}
+.word{position:absolute;font-weight:800;font-size:34px;pointer-events:none;
+  text-shadow:0 2px 0 #fff,0 0 12px #fff;animation:rise 1s ease-out forwards}
+@keyframes rise{from{transform:translate(50%,0) scale(.6);opacity:1}to{transform:translate(50%,-70px) scale(1.15);opacity:0}}
+#hud{position:fixed;top:max(12px,env(safe-area-inset-top));left:12px;right:12px;display:flex;justify-content:space-between;align-items:center;z-index:5;pointer-events:none}
+.pill{pointer-events:auto;background:rgba(255,255,255,.85);border-radius:999px;padding:6px 18px;font-size:26px;font-weight:800;display:flex;align-items:center;gap:8px;box-shadow:0 4px 12px rgba(29,53,87,.15)}
+.pill svg{width:28px;height:28px}
+button{font-family:inherit;border:0;cursor:pointer;color:var(--ink)}
+#mute{width:56px;height:56px;justify-content:center;padding:0}
+#start,#cheer{position:fixed;inset:0;display:grid;place-items:center;z-index:10}
+#start{background:rgba(126,200,255,.35)}
+.card{background:#fff;border-radius:36px;padding:32px 28px;text-align:center;width:min(92vw,420px);box-shadow:0 16px 40px rgba(29,53,87,.25)}
+.card h1{margin:0 0 6px;font-size:44px;line-height:1.05}
+.card p{margin:0 0 22px;font-size:20px}
+.go{background:#ff5d8f;color:#fff;font-size:34px;font-weight:800;padding:12px 44px;border-radius:999px;box-shadow:0 8px 0 #d63c6f;transition:transform .1s}
+.go:active{transform:translateY(5px);box-shadow:0 3px 0 #d63c6f}
+.go:focus-visible,#mute:focus-visible{outline:4px solid #1d3557;outline-offset:3px}
+#cheer{pointer-events:none;opacity:0;transition:opacity .3s}
+#cheer.on{opacity:1}
+#cheer div{font-size:clamp(52px,14vw,96px);font-weight:800;color:#fff;text-shadow:0 5px 0 #ff5d8f,0 0 30px rgba(255,93,143,.6);animation:bounce .6s ease-in-out infinite alternate}
+@keyframes bounce{to{transform:scale(1.12) rotate(-3deg)}}
+.hide{display:none!important}
+@media(prefers-reduced-motion:reduce){#cheer div,.cloud{animation:none}}
+</style>
+</head>
+<body>
+<div id="sky">
+  <svg class="hills" viewBox="0 0 400 60" preserveAspectRatio="none">
+    <path d="M0 40 Q60 10 130 35 T260 30 T400 28 V60 H0Z" fill="#8bd17c"/>
+    <path d="M0 50 Q90 28 190 48 T400 42 V60 H0Z" fill="#5fbf6a"/>
+  </svg>
+</div>
+
+<div id="hud">
+  <div class="pill" aria-live="polite">
+    <svg viewBox="0 0 24 24"><path d="M12 2l3 6.5 7 .8-5.2 4.8 1.5 7L12 17.6 5.7 21l1.5-7L2 9.3l7-.8z" fill="#ffc93c" stroke="#e0a400" stroke-width="1.2" stroke-linejoin="round"/></svg>
+    <span id="score">0</span>
+  </div>
+  <button class="pill" id="mute" aria-label="الصوت"><svg id="spk" viewBox="0 0 24 24"></svg></button>
+</div>
+
+<div id="start">
+  <div class="card">
+    <h1>فرقعي البالونات</h1>
+    <p>المسي البالونة لتفرقعيها</p>
+    <button class="go" id="go">يلّا نلعب</button>
+  </div>
+</div>
+<div id="cheer"><div id="cheerText">أحسنتِ!</div></div>
+
+<script>
+{
+const COLORS=[
+  {n:'أحمر',c:'#ff4d4d',d:'#d12f2f'},{n:'أزرق',c:'#3d8bff',d:'#2463c9'},
+  {n:'أصفر',c:'#ffd23f',d:'#e0a800'},{n:'أخضر',c:'#3ccf6e',d:'#23a04f'},
+  {n:'برتقالي',c:'#ff9a3c',d:'#e0721a'},{n:'بنفسجي',c:'#a66bff',d:'#7d45d6'},
+  {n:'وردي',c:'#ff7eb6',d:'#e0558f'}];
+const CHEERS=['أحسنتِ!','رائع!','ممتاز!','يا بطلة!','شاطرة!'];
+const sky=document.getElementById('sky'),scoreEl=document.getElementById('score');
+const muteBtn=document.getElementById('mute'),spk=document.getElementById('spk');
+const cheer=document.getElementById('cheer'),cheerText=document.getElementById('cheerText');
+let score=0,balloons=[],running=false,last=0,spawnT=0,sound=true,ctx=null,arVoice=null;
+
+// clouds
+for(let i=0;i<4;i++){
+  const s=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  s.setAttribute('viewBox','0 0 120 60');s.classList.add('cloud');
+  s.innerHTML='<g fill="#fff"><circle cx="35" cy="38" r="20"/><circle cx="60" cy="28" r="26"/><circle cx="88" cy="38" r="20"/><rect x="30" y="38" width="64" height="20" rx="10"/></g>';
+  const w=90+Math.random()*80;
+  s.style.cssText=`width:${w}px;top:${6+i*14+Math.random()*6}%;animation-duration:${40+Math.random()*40}s;animation-delay:-${Math.random()*60}s`;
+  sky.prepend(s);
+}
+
+function drawSpk(){
+  spk.innerHTML='<path d="M4 9h4l5-4v14l-5-4H4z" fill="#1d3557"/>'+(sound
+    ?'<path d="M16 8.5a5 5 0 010 7M18.5 6a8.5 8.5 0 010 12" stroke="#1d3557" stroke-width="2" fill="none" stroke-linecap="round"/>'
+    :'<path d="M16 9l5 6M21 9l-5 6" stroke="#ff4d4d" stroke-width="2.4" stroke-linecap="round"/>');
+}
+drawSpk();
+muteBtn.addEventListener('click',()=>{sound=!sound;drawSpk();try{speechSynthesis.cancel()}catch(e){}});
+
+function pickVoice(){try{arVoice=speechSynthesis.getVoices().find(v=>v.lang&&v.lang.toLowerCase().startsWith('ar'))||null}catch(e){}}
+try{pickVoice();speechSynthesis.onvoiceschanged=pickVoice}catch(e){}
+function say(t){
+  if(!sound||!arVoice)return;
+  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.voice=arVoice;u.lang=arVoice.lang;u.rate=.9;u.pitch=1.2;speechSynthesis.speak(u)}catch(e){}
+}
+
+function popSound(){
+  if(!sound||!ctx)return;
+  const t=ctx.currentTime,o=ctx.createOscillator(),g=ctx.createGain();
+  o.type='triangle';o.frequency.setValueAtTime(500+Math.random()*400,t);
+  o.frequency.exponentialRampToValueAtTime(90,t+.18);
+  g.gain.setValueAtTime(.35,t);g.gain.exponentialRampToValueAtTime(.001,t+.2);
+  o.connect(g).connect(ctx.destination);o.start(t);o.stop(t+.22);
+}
+function fanfare(){
+  if(!sound||!ctx)return;
+  [523,659,784,1047].forEach((f,i)=>{
+    const t=ctx.currentTime+i*.12,o=ctx.createOscillator(),g=ctx.createGain();
+    o.type='sine';o.frequency.value=f;
+    g.gain.setValueAtTime(.25,t);g.gain.exponentialRampToValueAtTime(.001,t+.35);
+    o.connect(g).connect(ctx.destination);o.start(t);o.stop(t+.4);
+  });
+}
+
+function balloonSVG(col){
+  return `<svg viewBox="0 0 96 150">
+    <path d="M48 104 C44 118 54 128 46 148" stroke="#7a8a9a" stroke-width="2" fill="none"/>
+    <path d="M42 104 L54 104 L48 96Z" fill="${col.d}"/>
+    <ellipse cx="48" cy="52" rx="42" ry="50" fill="${col.c}"/>
+    <ellipse cx="58" cy="60" rx="30" ry="40" fill="${col.d}" opacity=".35"/>
+    <ellipse cx="32" cy="32" rx="9" ry="15" fill="#fff" opacity=".55" transform="rotate(-25 32 32)"/>
+  </svg>`;
+}
+
+function spawn(){
+  const W=innerWidth,H=innerHeight,col=COLORS[Math.floor(Math.random()*COLORS.length)];
+  const size=W<500?.85:1;
+  const el=document.createElement('div');el.className='balloon';el.innerHTML=balloonSVG(col);
+  el.style.width=96*size+'px';el.style.height=150*size+'px';
+  const b={el,col,x:Math.random()*(W-96*size),y:H+20,
+    vy:(55+Math.random()*45)*(H/800+.4),ph:Math.random()*6.28,w:96*size};
+  el.addEventListener('pointerdown',ev=>{ev.preventDefault();pop(b)});
+  sky.appendChild(el);balloons.push(b);
+}
+
+function burst(x,y,col){
+  for(let i=0;i<12;i++){
+    const p=document.createElement('div');p.className='bit';
+    p.style.background=i%3?col.c:'#ffd23f';p.style.left=x+'px';p.style.top=y+'px';
+    sky.appendChild(p);
+    const a=i/12*6.28,d=50+Math.random()*50;
+    p.animate([{transform:'translate(0,0) scale(1)',opacity:1},
+      {transform:`translate(${Math.cos(a)*d}px,${Math.sin(a)*d}px) scale(.3)`,opacity:0}],
+      {duration:600,easing:'ease-out'}).onfinish=()=>p.remove();
+  }
+}
+
+function pop(b){
+  if(b.dead)return;b.dead=true;
+  const cx=b.x+b.w/2,cy=b.y+b.w*.55;
+  b.el.remove();balloons=balloons.filter(x=>x!==b);
+  burst(cx,cy,b.col);popSound();
+  const w=document.createElement('div');w.className='word';w.textContent=b.col.n;
+  w.style.color=b.col.d;w.style.right=(innerWidth-cx)+'px';w.style.top=(cy-30)+'px';
+  sky.appendChild(w);setTimeout(()=>w.remove(),1000);
+  score++;scoreEl.textContent=score;
+  if(score%10===0){
+    cheerText.textContent=CHEERS[Math.floor(Math.random()*CHEERS.length)];
+    cheer.classList.add('on');fanfare();say(cheerText.textContent);
+    for(let i=0;i<5;i++)setTimeout(()=>burst(Math.random()*innerWidth,Math.random()*innerHeight*.6,COLORS[i%COLORS.length]),i*120);
+    setTimeout(()=>cheer.classList.remove('on'),1600);
+  }else say(b.col.n);
+}
+
+function loop(t){
+  const dt=Math.min(.05,(t-last)/1000||0);last=t;
+  spawnT-=dt;
+  if(spawnT<=0&&balloons.length<7){spawn();spawnT=.7+Math.random()*.7}
+  for(const b of balloons.slice()){
+    b.y-=b.vy*dt;b.ph+=dt*1.6;
+    const sway=Math.sin(b.ph)*14;
+    b.el.style.transform=`translate(${b.x+sway}px,${b.y}px) rotate(${Math.sin(b.ph)*4}deg)`;
+    b.el.style.left='0';b.el.style.top='0';
+    if(b.y<-180){b.el.remove();balloons=balloons.filter(x=>x!==b)}
+  }
+  if(running)requestAnimationFrame(loop);
+}
+
+document.getElementById('go').addEventListener('click',()=>{
+  try{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();ctx.resume()}catch(e){ctx=null}
+  document.getElementById('start').classList.add('hide');
+  running=true;last=performance.now();requestAnimationFrame(loop);
+});
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){running=false}
+  else if(document.getElementById('start').classList.contains('hide')&&!running){running=true;last=performance.now();requestAnimationFrame(loop)}
+});
+}
+</script>
+</body>
+</html>
